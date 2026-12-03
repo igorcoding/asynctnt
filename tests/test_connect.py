@@ -85,6 +85,7 @@ class ConnectTestCase(BaseTarantoolTestCase):
             host="unix/",
             port="/tmp/" + uuid.uuid4().hex + ".sock",
             console_host="127.0.0.1",
+            console_port=TarantoolSyncInstance.get_random_port(),
             applua=self.read_applua(),
             cleanup=self.TNT_CLEANUP,
         )
@@ -553,10 +554,14 @@ class ConnectTestCase(BaseTarantoolTestCase):
         conn = asynctnt.Connection(
             host=self.tnt.host, port=44444, reconnect_timeout=0.3
         )
-        self.ensure_future(conn.connect())
-        await self.sleep(1)
-        await conn.disconnect()
-        self.assertEqual(conn.state, ConnectionState.DISCONNECTED)
+        connecting = self.ensure_future(conn.connect())
+        try:
+            await self.sleep(1)
+            await conn.disconnect()
+            self.assertEqual(conn.state, ConnectionState.DISCONNECTED)
+        finally:
+            connecting.cancel()
+            await asyncio.gather(connecting, return_exceptions=True)
 
     async def test__close(self):
         conn = asynctnt.Connection(
@@ -567,6 +572,24 @@ class ConnectTestCase(BaseTarantoolTestCase):
         conn.close()
         await self.sleep(0.1)
         self.assertEqual(conn.state, ConnectionState.DISCONNECTED)
+
+    async def test__close_with_auto_reconnect(self):
+        lost = asyncio.Event()
+
+        class Connection(asynctnt.Connection):
+            def connection_lost(self, exc):
+                super().connection_lost(exc)
+                lost.set()
+
+        conn = Connection(host=self.tnt.host, port=self.tnt.port, reconnect_timeout=0.1)
+        await conn.connect()
+        try:
+            conn.close()
+            await asyncio.wait_for(lost.wait(), timeout=2)
+            self.assertEqual(conn.state, ConnectionState.DISCONNECTED)
+            self.assertIsNone(conn._reconnect_task)
+        finally:
+            await conn.disconnect()
 
     async def test_disconnect_from_idle(self):
         conn = asynctnt.Connection(

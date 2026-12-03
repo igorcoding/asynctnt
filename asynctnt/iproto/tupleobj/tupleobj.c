@@ -17,16 +17,16 @@ static int numfree[AtntTuple_MAXSAVESIZE];
 
 
 PyObject *
-AtntTuple_New(PyObject *metadata, Py_ssize_t size)
+AtntTuple_New(struct C_Metadata *metadata, Py_ssize_t size)
 {
     AtntTupleObject *o;
     Py_ssize_t i;
 
-    if (metadata == Py_None) {
+    if ((PyObject *)metadata == Py_None) {
         metadata = NULL;
     }
 
-    if (size < 0 || (metadata != NULL && !C_Metadata_CheckExact(metadata))) {
+    if (size < 0) {
         PyErr_BadInternalCall();
         return NULL;
     }
@@ -34,7 +34,7 @@ AtntTuple_New(PyObject *metadata, Py_ssize_t size)
     if (size < AtntTuple_MAXSAVESIZE && (o = free_list[size]) != NULL) {
         free_list[size] = (AtntTupleObject *) o->ob_item[0];
         numfree[size]--;
-        _Py_NewReference((PyObject *)o);
+        PyObject_InitVar((PyVarObject *)o, &AtntTuple_Type, size);
     }
     else {
         /* Check for overflow */
@@ -53,7 +53,7 @@ AtntTuple_New(PyObject *metadata, Py_ssize_t size)
     }
 
     Py_XINCREF(metadata);
-    o->metadata = (struct C_Metadata *) metadata;
+    o->metadata = metadata;
     o->self_hash = -1;
     PyObject_GC_Track(o);
     return (PyObject *) o;
@@ -91,7 +91,7 @@ ttuple_dealloc(AtntTupleObject *o)
     }
     Py_TYPE(o)->tp_free((PyObject *)o);
 done:
-    CPy_TRASHCAN_END(o)
+    CPy_TRASHCAN_END(o);
 }
 
 
@@ -119,6 +119,25 @@ ttuple_length(AtntTupleObject *o)
 }
 
 
+static PyObject *
+ttuple_slice(AtntTupleObject *v, Py_ssize_t start, Py_ssize_t step, Py_ssize_t len)
+{
+#if PY_VERSION_HEX >= 0x030F0000 && !defined(PYPY_VERSION)
+    if (len > 0 && step == 1)
+        return PyTuple_FromArray(v->ob_item + start, len);
+#endif
+    PyObject *result = PyTuple_New(len);
+    if (result == NULL)
+        return NULL;
+    for (Py_ssize_t i = 0; i < len; i++) {
+        PyObject *item = v->ob_item[start + i * step];
+        Py_INCREF(item);
+        PyTuple_SET_ITEM(result, i, item);
+    }
+    return result;
+}
+
+
 static Py_hash_t
 ttuple_hash(AtntTupleObject *v)
 {
@@ -133,7 +152,7 @@ ttuple_hash(AtntTupleObject *v)
     }
 
     len = Py_SIZE(v);
-    mult = _PyHASH_MULTIPLIER;
+    mult = ATNT_HASH_MULTIPLIER;
 
     x = 0x345678UL;
     p = v->ob_item;
@@ -290,7 +309,7 @@ ttuple_item_by_name(AtntTupleObject *o, PyObject *item, PyObject **result)
     }
 
     value = ttuple_item(o, i);
-    if (result == NULL) {
+    if (value == NULL) {
         PyErr_Clear();
         goto noitem;
     }
@@ -317,10 +336,7 @@ ttuple_subscript(AtntTupleObject* o, PyObject* item)
         return ttuple_item(o, i);
     }
     else if (PySlice_Check(item)) {
-        Py_ssize_t start, stop, step, slicelength, cur, i;
-        PyObject* result;
-        PyObject* it;
-        PyObject **src, **dest;
+        Py_ssize_t start, stop, step, slicelength;
 
         if (PySlice_GetIndicesEx(
                 item,
@@ -330,22 +346,7 @@ ttuple_subscript(AtntTupleObject* o, PyObject* item)
             return NULL;
         }
 
-        if (slicelength <= 0) {
-            return PyTuple_New(0);
-        }
-
-        result = PyTuple_New(slicelength);
-        if (!result) return NULL;
-
-        src = o->ob_item;
-        dest = ((PyTupleObject *)result)->ob_item;
-        for (cur = start, i = 0; i < slicelength; cur += step, i++) {
-            it = src[cur];
-            Py_INCREF(it);
-            dest[i] = it;
-        }
-
-        return result;
+        return ttuple_slice(o, start, step, slicelength);
     }
     else {
         /* map by name */
@@ -391,12 +392,7 @@ ttuple_repr(AtntTupleObject *v)
 
 #if defined(PYPY_VERSION)
 
-    // we must have a separate implementation for PyPy because _PyUnicodeWriter is a private API
-    // it may become available in the future, but for now we have to use a workaround
-    // by building strings using only public API
-    // but this may change in future and _PyUnicodeWriter will become public:
-    // https://github.com/python/cpython/issues/107076#issuecomment-1646840936
-
+    /* PyPy builds the representation using its public Unicode API. */
     PyObject *part = NULL;
     PyObject *parts = PyList_New(n);
     if (parts == NULL) {
@@ -404,12 +400,13 @@ ttuple_repr(AtntTupleObject *v)
     }
 
 #else
-    _PyUnicodeWriter writer;
-    _PyUnicodeWriter_Init(&writer);
-    writer.overallocate = 1;
-    writer.min_length = 12; /* <TarantoolTuple a=1> */
+    ATNT_UW_DECL(writer);
+    ATNT_UW_CREATE(writer, 12); /* <TarantoolTuple a=1> */
+    if (ATNT_UW_CREATE_FAILED(writer)) {
+        goto error;
+    }
 
-    if (_PyUnicodeWriter_WriteASCIIString(&writer, "<TarantoolTuple ", 16) < 0) {
+    if (ATNT_UW_WRITE_ASCII(ATNT_UW_REF(writer), "<TarantoolTuple ", 16) < 0) {
         goto error;
     }
 
@@ -435,8 +432,13 @@ ttuple_repr(AtntTupleObject *v)
         }
 
         if (key == NULL) {
+            if (PyErr_Occurred()) {
+                Py_DECREF(val_repr);
+                goto error;
+            }
             /* if no key found - fill the tail with numbers */
             if ((i_obj = PyLong_FromSsize_t(i)) == NULL) {
+                Py_DECREF(val_repr);
                 goto error;
             }
             key_repr = PyObject_Str(i_obj);
@@ -444,44 +446,43 @@ ttuple_repr(AtntTupleObject *v)
         } else {
             key_repr = PyObject_Str(key);
             Py_DECREF(key);
-            if (key_repr == NULL) {
-                Py_DECREF(val_repr);
-                goto error;
-            }
+        }
+        if (key_repr == NULL) {
+            Py_DECREF(val_repr);
+            goto error;
         }
 
 #if defined(PYPY_VERSION)
 
         part = PyUnicode_FromFormat("%U=%U", key_repr, val_repr);
-        if (part == NULL) {
-            Py_DECREF(key_repr);
-            Py_DECREF(val_repr);
+        Py_DECREF(key_repr);
+        Py_DECREF(val_repr);
+        if (part == NULL)
             goto error;
-        }
         PyList_SET_ITEM(parts, i, part);
 
 #else
         if (i > 0) {
-            if (_PyUnicodeWriter_WriteChar(&writer, ' ') < 0) {
+            if (ATNT_UW_WRITE_CHAR(ATNT_UW_REF(writer), ' ') < 0) {
                 Py_DECREF(key_repr);
                 Py_DECREF(val_repr);
                 goto error;
             }
         }
 
-        if (_PyUnicodeWriter_WriteStr(&writer, key_repr) < 0) {
+        if (ATNT_UW_WRITE_STR(ATNT_UW_REF(writer), key_repr) < 0) {
             Py_DECREF(key_repr);
             Py_DECREF(val_repr);
             goto error;
         }
         Py_DECREF(key_repr);
 
-        if (_PyUnicodeWriter_WriteChar(&writer, '=') < 0) {
+        if (ATNT_UW_WRITE_CHAR(ATNT_UW_REF(writer), '=') < 0) {
             Py_DECREF(val_repr);
             goto error;
         }
 
-        if (_PyUnicodeWriter_WriteStr(&writer, val_repr) < 0) {
+        if (ATNT_UW_WRITE_STR(ATNT_UW_REF(writer), val_repr) < 0) {
             Py_DECREF(val_repr);
             goto error;
         }
@@ -514,17 +515,16 @@ ttuple_repr(AtntTupleObject *v)
     }
     Py_XDECREF(parts_joined);
 #else
-    writer.overallocate = 0;
     if (oversize) {
-        if (_PyUnicodeWriter_WriteASCIIString(&writer, " ...>", 5) < 0) {
+        if (ATNT_UW_WRITE_ASCII(ATNT_UW_REF(writer), " ...>", 5) < 0) {
             goto error;
         }
     } else {
-        if (_PyUnicodeWriter_WriteChar(&writer, '>') < 0) {
+        if (ATNT_UW_WRITE_CHAR(ATNT_UW_REF(writer), '>') < 0) {
             goto error;
         }
     }
-    result = _PyUnicodeWriter_Finish(&writer);
+    result = ATNT_UW_FINISH(ATNT_UW_REF(writer));
 #endif
 
     Py_XDECREF(keys_iter);
@@ -536,7 +536,7 @@ error:
 #if defined(PYPY_VERSION)
     Py_XDECREF(parts);
 #else
-    _PyUnicodeWriter_Dealloc(&writer);
+    ATNT_UW_DISCARD(ATNT_UW_REF(writer));
 #endif
     Py_ReprLeave((PyObject *)v);
     return NULL;

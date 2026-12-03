@@ -134,7 +134,7 @@ class Connection(Api):
             self._auto_refetch_schema = True
             if not self._fetch_schema:
                 logger.warning(
-                    "Setting fetch_schema to True as " "auto_refetch_schema is True"
+                    "Setting fetch_schema to True as auto_refetch_schema is True"
                 )
                 self._fetch_schema = True
         else:
@@ -165,6 +165,9 @@ class Connection(Api):
             self._state = new_state
 
     def connection_lost(self, exc):
+        # A cancelled handshake or close() can deliver this callback later.
+        if self._state == ConnectionState.DISCONNECTED:
+            return
         if self._transport:
             self._transport.close()
         self._transport = None
@@ -257,12 +260,12 @@ class Connection(Api):
                             if self._host.startswith("unix/"):
                                 unix_path = self._port
                                 assert isinstance(unix_path, str), (
-                                    "port must be a str instance for " "unix socket"
+                                    "port must be a str instance for unix socket"
                                 )
                                 assert unix_path, "No unix file path specified"
-                                assert os.path.exists(
-                                    unix_path
-                                ), "Unix socket `{}` not found".format(unix_path)
+                                assert os.path.exists(unix_path), (
+                                    "Unix socket `{}` not found".format(unix_path)
+                                )
 
                                 conn = loop.create_unix_connection(
                                     functools.partial(
@@ -290,7 +293,7 @@ class Connection(Api):
                             except asyncio.TimeoutError:  # pragma: nocover
                                 tr.close()
                                 continue  # try again
-                            except Exception:
+                            except (Exception, asyncio.CancelledError):
                                 tr.close()
                                 raise
 

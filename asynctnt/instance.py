@@ -584,8 +584,7 @@ class TarantoolSyncInstance(TarantoolInstance):
 
     @property
     def bin_version(self) -> Optional[tuple]:
-        proc = subprocess.Popen([self._command_to_run, "-V"], stdout=subprocess.PIPE)
-        output = proc.stdout.read().decode()
+        output = subprocess.check_output([self._command_to_run, "-V"], text=True)
         version_str = output.split("\n")[0].split(" ")[1]
         return self._parse_version(version_str)
 
