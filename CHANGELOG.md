@@ -1,5 +1,31 @@
 # Changelog
 
+## v2.5.0
+
+**Breaking changes**
+
+* Dropped support for Python 3.7 and 3.8 (minimum required version is now 3.9)
+
+**New features**
+
+* Added support for standard CPython 3.14 and 3.15 builds with the GIL
+* Added support for PyPy 3.11
+
+**Bug fixes**
+
+* Fixed an automatic reconnect that could be triggered by a late callback after `Connection.close()`
+* Closed the transport when a connection attempt is cancelled during the Tarantool handshake
+* Fixed named field lookups when a `TarantoolTuple` is shorter than its metadata. `row[name]` now raises `KeyError` and `row.get(name, default)` returns the default
+* Fixed a reference leak on PyPy when calling `repr()` on a `TarantoolTuple`
+* Fixed a subprocess resource leak when `TarantoolSyncInstance.bin_version` checks the Tarantool version
+
+**Other changes**
+
+* Upgraded Cython to 3.3.2
+* Fixed intermittent coverage report failures for `.pyx` files included by `protocol.pyx`
+* Included the Lua test fixture in source distributions so the integration tests can run from the archive
+* Switched to PyPI trusted publishing and enabled automatic release notes on GitHub
+
 ## v2.4.0
 **New features**
 * Added support for Python 3.13 [#37](https://github.com/igorcoding/asynctnt/issues/37)

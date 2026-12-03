@@ -73,35 +73,21 @@ class TestCaseMeta(type(unittest.TestCase)):
 
 class TestCase(unittest.TestCase, metaclass=TestCaseMeta):
     _loop = None
-    _use_uvloop = False
 
     @classmethod
     def setUpClass(cls):
-        cls._use_uvloop = os.environ.get("USE_UVLOOP")
-
-        if cls._use_uvloop:
+        if os.environ.get("USE_UVLOOP"):
             import uvloop
 
-            uvloop.install()
-
-        try:
-            loop = asyncio.get_running_loop()
-            # if there is a running loop - close it
-            loop.close()
-        except RuntimeError:
-            pass
-
-        cls._loop = asyncio.new_event_loop()
+            cls._loop = uvloop.new_event_loop()
+        else:
+            cls._loop = asyncio.new_event_loop()
         asyncio.set_event_loop(cls._loop)
-
-        if cls._use_uvloop:
-            import uvloop
-
-            assert isinstance(cls._loop, uvloop.Loop)
 
     @classmethod
     def tearDownClass(cls):
         if cls._loop is not None:
+            asyncio.set_event_loop(None)
             cls._loop.close()
             cls._loop = None
 
@@ -172,7 +158,7 @@ class TarantoolTestCase(TestCase):
         tarantool_docker_tag = os.getenv("TARANTOOL_DOCKER_VERSION")
         in_docker = False
         if tarantool_docker_tag:
-            print(
+            print(  # noqa: T201
                 "Running tarantool in docker: {}:{}".format(
                     tarantool_docker_image or "tarantool/tarantool",
                     tarantool_docker_tag,
@@ -202,6 +188,7 @@ class TarantoolTestCase(TestCase):
                     host="unix/",
                     port=unix_path,
                     console_host="127.0.0.1",
+                    console_port=TarantoolSyncInstance.get_random_port(),
                     applua=cls.read_applua(),
                     cleanup=cls.TNT_CLEANUP,
                     **kwargs,
@@ -269,6 +256,7 @@ class TarantoolTestCase(TestCase):
         await self.tnt_connect(**kwargs)
 
     def assertResponseEqual(self, resp, target, *args):
+        self.assertEqual(len(resp), len(target))
         tuples = []
         for item in resp:
             if isinstance(item, TarantoolTuple):

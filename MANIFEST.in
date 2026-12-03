@@ -1,4 +1,5 @@
-recursive-include tests *.py
+recursive-include tests *.py *.lua
 recursive-include asynctnt *.pyx *.pxd *.pxi *.py *.c *.h
 recursive-include third_party *
 include LICENSE.txt README.md Makefile
+include scripts/report_coverage.py

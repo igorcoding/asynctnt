@@ -320,7 +320,7 @@ cdef list _response_parse_body_data(const char ** b,
                 )
 
             tuple_size = mp_decode_array(b)
-            t = tupleobj.AtntTuple_New(metadata, <int> tuple_size)
+            t = tupleobj.AtntTuple_New(metadata, tuple_size)
             for i in range(tuple_size):
                 value = _decode_obj(b, resp.encoding)
                 cpython.Py_INCREF(value)
