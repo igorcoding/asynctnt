@@ -6,17 +6,18 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Changelog &mdash; asynctnt 2.4.0 documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=fa44fd50" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+  <title>Changelog &mdash; asynctnt 2.5.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
       <link rel="stylesheet" type="text/css" href="_static/graphviz.css?v=4ae1632d" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=4d935f96"></script>
-      <script src="_static/doctools.js?v=9bcbadda"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/documentation_options.js?v=3c4615cf"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -54,6 +55,7 @@
 <li class="toctree-l1"><a class="reference internal" href="streams.html">Streams and Transactions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mpext.html">Type Extensions</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#v2-5-0">v2.5.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#v2-4-0">v2.4.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#v2-3-0">v2.3.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#v2-2-0">v2.2.0</a></li>
@@ -100,6 +102,33 @@
              
   <section id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading"></a></h1>
+<section id="v2-5-0">
+<h2>v2.5.0<a class="headerlink" href="#v2-5-0" title="Link to this heading"></a></h2>
+<p><strong>Breaking changes</strong></p>
+<ul class="simple">
+<li><p>Dropped support for Python 3.7 and 3.8 (minimum required version is now 3.9)</p></li>
+</ul>
+<p><strong>New features</strong></p>
+<ul class="simple">
+<li><p>Added support for standard CPython 3.14 and 3.15 builds with the GIL</p></li>
+<li><p>Added support for PyPy 3.11</p></li>
+</ul>
+<p><strong>Bug fixes</strong></p>
+<ul class="simple">
+<li><p>Fixed an automatic reconnect that could be triggered by a late callback after <code class="docutils literal notranslate"><span class="pre">Connection.close()</span></code></p></li>
+<li><p>Closed the transport when a connection attempt is cancelled during the Tarantool handshake</p></li>
+<li><p>Fixed named field lookups when a <code class="docutils literal notranslate"><span class="pre">TarantoolTuple</span></code> is shorter than its metadata. <code class="docutils literal notranslate"><span class="pre">row[name]</span></code> now raises <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> and <code class="docutils literal notranslate"><span class="pre">row.get(name,</span> <span class="pre">default)</span></code> returns the default</p></li>
+<li><p>Fixed a reference leak on PyPy when calling <code class="docutils literal notranslate"><span class="pre">repr()</span></code> on a <code class="docutils literal notranslate"><span class="pre">TarantoolTuple</span></code></p></li>
+<li><p>Fixed a subprocess resource leak when <code class="docutils literal notranslate"><span class="pre">TarantoolSyncInstance.bin_version</span></code> checks the Tarantool version</p></li>
+</ul>
+<p><strong>Other changes</strong></p>
+<ul class="simple">
+<li><p>Upgraded Cython to 3.3.2</p></li>
+<li><p>Fixed intermittent coverage report failures for <code class="docutils literal notranslate"><span class="pre">.pyx</span></code> files included by <code class="docutils literal notranslate"><span class="pre">protocol.pyx</span></code></p></li>
+<li><p>Included the Lua test fixture in source distributions so the integration tests can run from the archive</p></li>
+<li><p>Switched to PyPI trusted publishing and enabled automatic release notes on GitHub</p></li>
+</ul>
+</section>
 <section id="v2-4-0">
 <h2>v2.4.0<a class="headerlink" href="#v2-4-0" title="Link to this heading"></a></h2>
 <p><strong>New features</strong></p>

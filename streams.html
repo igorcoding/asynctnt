@@ -6,17 +6,18 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Streams and Transactions &mdash; asynctnt 2.4.0 documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=fa44fd50" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+  <title>Streams and Transactions &mdash; asynctnt 2.5.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
       <link rel="stylesheet" type="text/css" href="_static/graphviz.css?v=4ae1632d" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=4d935f96"></script>
-      <script src="_static/doctools.js?v=9bcbadda"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/documentation_options.js?v=3c4615cf"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -93,16 +94,16 @@
 <p>Interactive transactions are available in Tarantool 2.10+ and are implemented on
 top of streams.</p>
 <p>You can easily use streams in <code class="docutils literal notranslate"><span class="pre">asynctnt</span></code>:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">asynctnt</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asynctnt</span>
 
 <span class="n">conn</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asynctnt</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
 
 <span class="k">async</span> <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">stream</span><span class="p">()</span> <span class="k">as</span> <span class="n">s</span><span class="p">:</span>
-    <span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="s1">&#39;Peter Parker&#39;</span><span class="p">]</span>
-    <span class="k">await</span> <span class="n">s</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="s1">&#39;heroes&#39;</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
-    <span class="k">await</span> <span class="n">s</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="s1">&#39;heroes&#39;</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="s1">&#39;=&#39;</span><span class="p">,</span> <span class="s1">&#39;name&#39;</span><span class="p">,</span> <span class="s1">&#39;Spider-Man&#39;</span><span class="p">])</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="s1">'Peter Parker'</span><span class="p">]</span>
+    <span class="k">await</span> <span class="n">s</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="s1">'heroes'</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">s</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="s1">'heroes'</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="s1">'='</span><span class="p">,</span> <span class="s1">'name'</span><span class="p">,</span> <span class="s1">'Spider-Man'</span><span class="p">])</span>
 
-<span class="n">res</span> <span class="o">=</span> <span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s1">&#39;heroes&#39;</span><span class="p">)</span>
+<span class="n">res</span> <span class="o">=</span> <span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s1">'heroes'</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">res</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -114,21 +115,21 @@ method if any exception will happen inside the context manager.</p>
 <p>Everything happening inside in the transaction (a.k.a. stream) is visible only
 to the current stream.
 You may also control the isolation level, but you have to call <code class="docutils literal notranslate"><span class="pre">begin()</span></code> method manually:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">asynctnt</span>
-<span class="kn">from</span> <span class="nn">asynctnt.api</span> <span class="kn">import</span> <span class="n">Isolation</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asynctnt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">asynctnt.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">Isolation</span>
 
 <span class="n">conn</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asynctnt</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
 
 <span class="n">s</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">stream</span><span class="p">()</span>
 <span class="k">await</span> <span class="n">s</span><span class="o">.</span><span class="n">begin</span><span class="p">(</span><span class="n">Isolation</span><span class="o">.</span><span class="n">READ_COMMITTED</span><span class="p">)</span>
 
-<span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="s1">&#39;Peter Parker&#39;</span><span class="p">]</span>
-<span class="k">await</span> <span class="n">s</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="s1">&#39;heroes&#39;</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
-<span class="k">await</span> <span class="n">s</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="s1">&#39;heroes&#39;</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="s1">&#39;=&#39;</span><span class="p">,</span> <span class="s1">&#39;name&#39;</span><span class="p">,</span> <span class="s1">&#39;Spider-Man&#39;</span><span class="p">])</span>
+<span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="s1">'Peter Parker'</span><span class="p">]</span>
+<span class="k">await</span> <span class="n">s</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="s1">'heroes'</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">s</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="s1">'heroes'</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="s1">'='</span><span class="p">,</span> <span class="s1">'name'</span><span class="p">,</span> <span class="s1">'Spider-Man'</span><span class="p">])</span>
 
 <span class="k">await</span> <span class="n">s</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 
-<span class="n">res</span> <span class="o">=</span> <span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s1">&#39;heroes&#39;</span><span class="p">)</span>
+<span class="n">res</span> <span class="o">=</span> <span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s1">'heroes'</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">res</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -138,18 +139,18 @@ You may also control the isolation level, but you have to call <code class="docu
 <p>Tarantool allows to start/end transaction with any way (of course the native functions are the fastest):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># begin() variants</span>
 <span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">begin</span><span class="p">()</span>
-<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="s1">&#39;box.begin&#39;</span><span class="p">)</span>
-<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s1">&#39;START TRANSACTION&#39;</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="s1">'box.begin'</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s1">'START TRANSACTION'</span><span class="p">)</span>
 
 <span class="c1"># commit() variants</span>
 <span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
-<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="s1">&#39;box.commit&#39;</span><span class="p">)</span>
-<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s1">&#39;COMMIT&#39;</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="s1">'box.commit'</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s1">'COMMIT'</span><span class="p">)</span>
 
 <span class="c1"># rollback() variants</span>
 <span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">rollback</span><span class="p">()</span>
-<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="s1">&#39;box.rollback&#39;</span><span class="p">)</span>
-<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s1">&#39;ROLLBACK&#39;</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="s1">'box.rollback'</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s1">'ROLLBACK'</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>

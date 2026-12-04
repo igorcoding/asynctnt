@@ -5,17 +5,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>asynctnt.exceptions &mdash; asynctnt 2.4.0 documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
-      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
+  <title>asynctnt.exceptions &mdash; asynctnt 2.5.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=4d935f96"></script>
-      <script src="../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../_static/documentation_options.js?v=3c4615cf"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" /> 
@@ -80,18 +81,18 @@
            <div itemprop="articleBody">
              
   <h1>Source code for asynctnt.exceptions</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span> <span class="nn">enum</span>
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Optional</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">enum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span>
 
-<span class="kn">from</span> <span class="nn">asynctnt.iproto.protocol</span> <span class="kn">import</span> <span class="n">IProtoError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">asynctnt.iproto.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">IProtoError</span>
 
 
 <div class="viewcode-block" id="TarantoolError">
 <a class="viewcode-back" href="../../autoapi/asynctnt/exceptions/index.html#asynctnt.exceptions.TarantoolError">[docs]</a>
-<span class="k">class</span> <span class="nc">TarantoolError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TarantoolError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Base Tarantool Exception class</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="k">pass</span></div>
 
@@ -99,10 +100,10 @@
 
 <div class="viewcode-block" id="TarantoolSchemaError">
 <a class="viewcode-back" href="../../autoapi/asynctnt/exceptions/index.html#asynctnt.exceptions.TarantoolSchemaError">[docs]</a>
-<span class="k">class</span> <span class="nc">TarantoolSchemaError</span><span class="p">(</span><span class="n">TarantoolError</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TarantoolSchemaError</span><span class="p">(</span><span class="n">TarantoolError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Exception is raised when any problems with schema occurred</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="k">pass</span></div>
 
@@ -110,12 +111,12 @@
 
 <div class="viewcode-block" id="TarantoolDatabaseError">
 <a class="viewcode-back" href="../../autoapi/asynctnt/exceptions/index.html#asynctnt.exceptions.TarantoolDatabaseError">[docs]</a>
-<span class="k">class</span> <span class="nc">TarantoolDatabaseError</span><span class="p">(</span><span class="n">TarantoolError</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TarantoolDatabaseError</span><span class="p">(</span><span class="n">TarantoolError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Exception is raised when Tarantool responds with code != 0</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">error</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">IProtoError</span><span class="p">]):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">error</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">IProtoError</span><span class="p">]):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">TarantoolDatabaseError</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
 <div class="viewcode-block" id="TarantoolDatabaseError.code">
 <a class="viewcode-back" href="../../autoapi/asynctnt/exceptions/index.html#asynctnt.exceptions.TarantoolDatabaseError.code">[docs]</a>
@@ -134,17 +135,17 @@
 
 <div class="viewcode-block" id="TarantoolNetworkError">
 <a class="viewcode-back" href="../../autoapi/asynctnt/exceptions/index.html#asynctnt.exceptions.TarantoolNetworkError">[docs]</a>
-<span class="k">class</span> <span class="nc">TarantoolNetworkError</span><span class="p">(</span><span class="n">TarantoolError</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TarantoolNetworkError</span><span class="p">(</span><span class="n">TarantoolError</span><span class="p">):</span>
     <span class="k">pass</span></div>
 
 
 
 <div class="viewcode-block" id="TarantoolNotConnectedError">
 <a class="viewcode-back" href="../../autoapi/asynctnt/exceptions/index.html#asynctnt.exceptions.TarantoolNotConnectedError">[docs]</a>
-<span class="k">class</span> <span class="nc">TarantoolNotConnectedError</span><span class="p">(</span><span class="n">TarantoolNetworkError</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TarantoolNotConnectedError</span><span class="p">(</span><span class="n">TarantoolNetworkError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Raised when asynctnt is not connected to Tarantool</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="k">pass</span></div>
 
@@ -152,10 +153,10 @@
 
 <div class="viewcode-block" id="ErrorCode">
 <a class="viewcode-back" href="../../autoapi/asynctnt/exceptions/index.html#asynctnt.exceptions.ErrorCode">[docs]</a>
-<span class="k">class</span> <span class="nc">ErrorCode</span><span class="p">(</span><span class="n">enum</span><span class="o">.</span><span class="n">IntEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ErrorCode</span><span class="p">(</span><span class="n">enum</span><span class="o">.</span><span class="n">IntEnum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Tarantool default error codes</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
 <div class="viewcode-block" id="ErrorCode.ER_UNKNOWN">
 <a class="viewcode-back" href="../../autoapi/asynctnt/exceptions/index.html#asynctnt.exceptions.ErrorCode.ER_UNKNOWN">[docs]</a>
