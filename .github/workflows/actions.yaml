@@ -6,10 +6,17 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ ubuntu-latest, macos-latest ]
-        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14', '3.14t', 'pypy3.10', 'pypy3.11']
+        os: [ ubuntu-22.04, ubuntu-latest, macos-latest ]
+        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14', '3.15', 'pypy3.10', 'pypy3.11']
         tarantool: ['1.10', '2', '3']
         exclude:
+          # Only the legacy Tarantool 1.10 series needs Ubuntu 22.04.
+          - os: ubuntu-22.04
+            tarantool: '2'
+          - os: ubuntu-22.04
+            tarantool: '3'
+          - os: ubuntu-latest
+            tarantool: '1.10'
           - os: macos-latest
             tarantool: '1.10'
           - os: macos-latest
@@ -26,26 +33,31 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-
       - name: Install Tarantool ${{ matrix.tarantool }} on Ubuntu
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          curl -L https://tarantool.io/release/${{ matrix.tarantool }}/installer.sh | bash
-          sudo apt-get -y install tarantool
+        if: runner.os == 'Linux'
+        uses: tarantool/setup-tarantool@v4
+        with:
+          tarantool-version: ${{ matrix.tarantool }}
 
       - name: Install Tarantool ${{ matrix.tarantool }} on MacOS
         if: matrix.os == 'macos-latest'
         run: brew install tarantool
 
+      - name: Verify Tarantool version
+        env:
+          TARANTOOL_SERIES: ${{ matrix.tarantool }}
+        run: |
+          version=$(tarantool -e 'print(_TARANTOOL)')
+          echo "Testing Tarantool $version"
+          [[ "$version" == "$TARANTOOL_SERIES".* ]]
+
       - name: Install uv
         uses: astral-sh/setup-uv@v4
+        with:
+          python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: uv sync --extra test
+        run: uv sync --managed-python --extra test
 
       - name: Run ruff check
         run: uv run ruff check .
@@ -63,16 +75,12 @@ jobs:
         run: uv run pytest .
 
       - name: Run coverage tests
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14' && matrix.tarantool == '3'
+        if: runner.os == 'Linux' && matrix.python-version == '3.14' && matrix.tarantool == '3'
         env:
           ASYNCTNT_DEBUG: "1"
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}"
         run: |
-          make clean
-          uv pip install -e '.[test]'
-          uv run pytest --cov
-          ./scripts/run_until_success.sh uv run coverage report -m
-          ./scripts/run_until_success.sh uv run coverage html
+          uv sync --extra test --reinstall-package asynctnt
+          make coverage
 
   build-wheels:
     name: Build wheels on ${{ matrix.os }}
@@ -110,7 +118,8 @@ jobs:
         run: cibuildwheel --output-dir dist
         env:
           CIBW_ENABLE: pypy pypy-eol
-          CIBW_BUILD: "cp39-* cp310-* cp311-* cp312-* cp313-* cp314-* cp314t-* pp310-* pp311-*"
+          CIBW_BUILD: "cp39-* cp310-* cp311-* cp312-* cp313-* cp314-* cp315-* pp310-* pp311-*"
+          CIBW_TEST_COMMAND: python -c "import asynctnt"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -130,28 +139,6 @@ jobs:
       id-token: write  # Required for trusted publishing
       contents: write  # Required for releases
     steps:
-      - name: Get tag
-        id: get_tag
-        run: echo ::set-output name=TAG::${GITHUB_REF/refs\/tags\//}
-
-      - run: echo "Current tag is ${{ steps.get_tag.outputs.TAG }}"
-
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.14'
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v4
-
-      - name: Install dependencies
-        run: |
-          uv pip install --upgrade build
-
       - uses: actions/download-artifact@v4
         with:
           name: wheels-ubuntu-latest
@@ -167,23 +154,17 @@ jobs:
           name: wheels-windows-latest
           path: dist
 
-      - name: Build source archive
-        run: |
-          python -m build . -s
-          tree dist
-
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           print-hash: true
 
-      - uses: marvinpinto/action-automatic-releases@latest
+      - uses: softprops/action-gh-release@v3
         with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
           prerelease: false
-          title: ${{ steps.get_tag.outputs.TAG }}
-          files: |
-            dist/*
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: dist/*
 
   docs:
     name: Publish docs
@@ -205,7 +186,7 @@ jobs:
         uses: astral-sh/setup-uv@v4
 
       - name: Build docs
-        run: make docs
+        run: uv run --extra docs make -C docs html
 
       - name: Deploy
         uses: JamesIves/github-pages-deploy-action@v4

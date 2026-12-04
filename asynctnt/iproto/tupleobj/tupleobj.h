@@ -88,7 +88,6 @@ extern PyTypeObject AtntTupleItems_Type;
 extern PyTypeObject AtntTupleDesc_Type;
 
 #define AtntTuple_CheckExact(o) (Py_TYPE(o) == &AtntTuple_Type)
-#define C_Metadata_CheckExact(o) (Py_TYPE(o) == &C_Metadata_Type)
 
 #define AtntTuple_SET_ITEM(op, i, v) \
             (((AtntTupleObject *)(op))->ob_item[i] = v)
@@ -96,7 +95,7 @@ extern PyTypeObject AtntTupleDesc_Type;
             (((AtntTupleObject *)(op))->ob_item[i])
 
 PyTypeObject *AtntTuple_InitTypes(void);
-PyObject *AtntTuple_New(PyObject *, Py_ssize_t);
+PyObject *AtntTuple_New(struct C_Metadata *, Py_ssize_t);
 
 #ifdef __cplusplus
 }

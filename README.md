@@ -12,7 +12,7 @@ connector library for Python/asyncio. It was highly inspired by
 [asyncpg](https://github.com/MagicStack/asyncpg) module.
 
 asynctnt requires Python 3.9 or later and is supported for Tarantool
-versions 1.10+.
+versions 1.10+. For CPython 3.14 and 3.15, use the standard build with the GIL.
 
 
 ## Installation

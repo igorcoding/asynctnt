@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import os
 import re
+import sysconfig
 
 import setuptools
 from setuptools.command import build_ext as setuptools_build_ext
@@ -12,7 +13,7 @@ def find_version():
             return re.match(r"""__version__\s*=\s*(['"])([^'"]+)\1""", line).group(2)
 
 
-CYTHON_VERSION = "3.2.4"
+CYTHON_VERSION = "3.3.2"
 
 
 class build_ext(setuptools_build_ext.build_ext):
@@ -38,7 +39,6 @@ class build_ext(setuptools_build_ext.build_ext):
             self.cython_directives = {
                 "linetrace": True,
             }
-            self.define = "CYTHON_TRACE,CYTHON_TRACE_NOGIL"
             self.debug = True
             self.gdb_debug = True
         else:
@@ -50,6 +50,9 @@ class build_ext(setuptools_build_ext.build_ext):
     def finalize_options(self):
         if getattr(self, "_initialized", False):
             return
+
+        if sysconfig.get_config_var("Py_GIL_DISABLED"):
+            raise RuntimeError("asynctnt requires a standard Python build with the GIL")
 
         need_cythonize = self.cython_always
 
@@ -104,6 +107,7 @@ class build_ext(setuptools_build_ext.build_ext):
         self.distribution.ext_modules[:] = cythonize(
             self.distribution.ext_modules,
             compiler_directives=directives,
+            force=bool(self.debug),
             annotate=self.cython_annotate,
             gdb_debug=self.gdb_debug,
         )
@@ -115,6 +119,13 @@ setuptools.setup(
     ext_modules=[
         setuptools.extension.Extension(
             "asynctnt.iproto.protocol",
+            define_macros=[
+                ("CYTHON_TRACE", "1"),
+                ("CYTHON_TRACE_NOGIL", "1"),
+                ("CYTHON_USE_SYS_MONITORING", "0"),
+            ]
+            if os.environ.get("ASYNCTNT_DEBUG")
+            else [],
             sources=[
                 "asynctnt/iproto/protocol.pyx",
                 "third_party/msgpuck/msgpuck.c",

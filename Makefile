@@ -38,9 +38,8 @@ quicktest:
 	uv run --active pytest
 
 coverage:
-	uv run --active pytest --cov
-	./scripts/run_until_success.sh uv run --active coverage report -m
-	./scripts/run_until_success.sh uv run --active coverage html
+	uv run --active pytest --cov --cov-report=
+	uv run --active python scripts/report_coverage.py
 
 dist:
 	uv pip install build

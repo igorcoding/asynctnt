@@ -165,6 +165,9 @@ class Connection(Api):
             self._state = new_state
 
     def connection_lost(self, exc):
+        # A cancelled handshake or close() can deliver this callback later.
+        if self._state == ConnectionState.DISCONNECTED:
+            return
         if self._transport:
             self._transport.close()
         self._transport = None
@@ -290,7 +293,7 @@ class Connection(Api):
                             except asyncio.TimeoutError:  # pragma: nocover
                                 tr.close()
                                 continue  # try again
-                            except Exception:
+                            except (Exception, asyncio.CancelledError):
                                 tr.close()
                                 raise
 

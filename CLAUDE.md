@@ -13,9 +13,9 @@ This project uses `uv` for package management. Use `uv pip` instead of plain `pi
 ### Naming Convention
 
 Virtual environments follow the pattern `.venv<PYTHON_VERSION>`:
-- `.venv314` - Python 3.14 (main development environment, latest stable)
+- `.venv315` - Python 3.15 (standard CPython build)
+- `.venv314` - Python 3.14 (standard CPython build)
 - `.venv313` - Python 3.13
-- `.venv314t` - Python 3.14 free-threaded (no-GIL)
 - `.venv311pypy` - PyPy 3.11
 
 ### Creating a Virtual Environment
@@ -27,7 +27,7 @@ uv python list
 # Create a new venv
 uv venv --python=3.14 .venv314
 uv venv --python=3.13 .venv313
-uv venv --python=3.14t .venv314t
+uv venv --python=3.15 .venv315
 ```
 
 ### Using a Virtual Environment
@@ -56,13 +56,13 @@ make build
 # Install with Cython debug symbols
 make debug
 
-# Run tests (requires running Tarantool instance)
+# Run tests (requires the Tarantool binary or Docker)
 make quicktest          # Single test run
 make test               # Full suite: PYTHONASYNCIODEBUG + normal + uvloop
 
 # Run a single test file or test
 uv run --active pytest tests/test_op_select.py
-uv run --active pytest tests/test_op_select.py::SelectTestCase::test_select_all
+uv run --active pytest tests/test_connect.py::TestConnect::test_connect
 
 # Code quality
 make lint               # Check formatting (ruff format --check) + linting (ruff check)
@@ -80,13 +80,9 @@ make docs
 Tests require a Tarantool instance. The test framework manages instance lifecycle automatically:
 - Set `TARANTOOL_DOCKER_VERSION` to run Tarantool in Docker (e.g., `2.11`)
 - Set `USE_UVLOOP=1` to run tests with uvloop
-- Tests use `unittest.TestCase` with a custom metaclass that wraps async test methods
-
-Test classes inherit from `TarantoolTestCase` which provides:
-- Automatic Tarantool instance start/stop
-- `self.conn` - connected asynctnt.Connection
-- `self.tnt` - Tarantool instance handle
-- `ensure_version(min=, max=)` decorator for version-specific tests
+- Tests use pytest and pytest-asyncio. Use the `tnt` fixture for the Tarantool instance
+  and `conn` for a connection with automatic cleanup.
+- Use the version markers for tests that require a particular Tarantool release.
 
 ## Architecture
 
@@ -130,4 +126,4 @@ TarantoolError
 - `setup.py`: Cython compilation config, extension module build
 - `asynctnt/__init__.py`: Public API exports
 - `asynctnt/instance.py`: Tarantool instance management for tests
-- `tests/_testbase.py`: Test infrastructure, TarantoolTestCase base class
+- `tests/conftest.py`: Pytest fixtures and Tarantool test infrastructure

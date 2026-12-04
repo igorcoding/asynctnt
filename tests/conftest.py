@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import sys
-from collections.abc import AsyncGenerator, Generator
-from typing import Any
+from collections.abc import AsyncGenerator, Callable, Generator
 
 import pytest
 
@@ -22,14 +22,22 @@ TESTER_SPACE_NAME = "tester"
 # --- Event Loop Configuration ---
 
 
-@pytest.fixture(scope="session")
-def event_loop_policy() -> Any | None:
-    """Use uvloop if USE_UVLOOP is set."""
-    if os.environ.get("USE_UVLOOP"):
-        import uvloop
+if os.environ.get("USE_UVLOOP"):
+    import uvloop
 
-        return uvloop.EventLoopPolicy()
-    return None
+    if sys.version_info >= (3, 10):
+
+        def pytest_asyncio_loop_factories() -> dict[
+            str, Callable[[], asyncio.AbstractEventLoop]
+        ]:
+            return {"uvloop": uvloop.new_event_loop}
+
+    else:
+
+        @pytest.fixture(scope="session")
+        def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
+            # pytest-asyncio on Python 3.9 predates loop factory hooks.
+            return uvloop.EventLoopPolicy()
 
 
 # --- Instance Creation Helper ---
@@ -46,6 +54,7 @@ def create_tarantool_instance(
     extra_box_cfg: str = "",
     cleanup: bool = True,
     replication_source: list[str] | str | None = None,
+    unix_path: str | None = None,
 ) -> TarantoolSyncInstance | TarantoolSyncDockerInstance:
     """Create a Tarantool instance based on environment configuration."""
     applua: str | None = None
@@ -65,17 +74,19 @@ def create_tarantool_instance(
             applua=applua,
             docker_image=docker_image,
             docker_tag=docker_tag,
+            port=TarantoolSyncInstance.get_random_port(),
+            console_port=TarantoolSyncInstance.get_random_port(),
             extra_box_cfg=extra_box_cfg,
             timeout=4 * 60,
             replication_source=replication_source,
         )
 
-    unix_path = os.getenv("TARANTOOL_LISTEN_UNIX_PATH")
     if unix_path:
         return TarantoolSyncInstance(
             host="unix/",
             port=unix_path,
             console_host="127.0.0.1",
+            console_port=TarantoolSyncInstance.get_random_port(),
             applua=applua,
             extra_box_cfg=extra_box_cfg,
             cleanup=cleanup,
@@ -99,18 +110,10 @@ _tarantool_bin_version: tuple[int, ...] | None = None
 
 
 def get_tarantool_bin_version() -> tuple[int, ...] | None:
-    """Get the Tarantool binary version, starting a temporary instance if needed."""
+    """Get the Tarantool binary version."""
     global _tarantool_bin_version
-    if _tarantool_bin_version is not None:
-        return _tarantool_bin_version
-
-    instance = create_tarantool_instance()
-    try:
-        instance.start()
-        _tarantool_bin_version = instance.bin_version
-    finally:
-        instance.stop()
-
+    if _tarantool_bin_version is None:
+        _tarantool_bin_version = create_tarantool_instance().bin_version
     return _tarantool_bin_version
 
 
@@ -168,10 +171,12 @@ def tnt() -> Generator[TarantoolSyncInstance, None, None]:
         level=getattr(logging, os.getenv("LOG", "CRITICAL").upper()),
         stream=sys.stdout,
     )
-    instance = create_tarantool_instance(applua_path=DEFAULT_APPLUA_PATH)
-    instance.start()
-    yield instance
-    instance.stop()
+    with create_tarantool_instance(
+        applua_path=DEFAULT_APPLUA_PATH,
+        unix_path=os.getenv("TARANTOOL_LISTEN_UNIX_PATH"),
+    ) as instance:
+        instance.start()
+        yield instance
 
 
 # --- Connection Fixtures ---

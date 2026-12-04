@@ -4,6 +4,7 @@ description = "A fast Tarantool Database connector for Python/asyncio."
 authors = [
     { name = "igorcoding", email = "igorcoding@gmail.com" }
 ]
+license = "Apache-2.0"
 license-files = ["LICENSE.txt"]
 dynamic = ["version"]
 classifiers=[
@@ -20,7 +21,9 @@ classifiers=[
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     'Programming Language :: Python :: Implementation :: CPython',
+    "Programming Language :: Python :: Implementation :: PyPy",
     "Intended Audience :: Developers",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Database :: Front-Ends"
@@ -39,17 +42,17 @@ test = [
     'ruff',
     'uvloop>=0.12.3; platform_system != "Windows" and platform.python_implementation != "PyPy"',
     'pytest>=8.0.0',
-    'pytest-asyncio>=0.24.0',
+    'pytest-asyncio>=0.24.0; python_version < "3.10"',
+    'pytest-asyncio>=1.5.0; python_version >= "3.10"',
     'pytest-cov',
-    'coverage[toml]',
+    'coverage[toml]>=7.9',
     'pytz',
-    "Cython==3.2.4",  # for coverage
+    "Cython==3.3.2",  # for coverage
 ]
 
 docs = [
     'Sphinx>=5',
     'sphinx_rtd_theme',
-    'sphinxcontrib-asyncio',
     'myst-parser',
     'sphinx-autodoc-typehints',
     'sphinx-autoapi',
@@ -59,7 +62,7 @@ docs = [
 requires = [
     "setuptools>=77",
     "wheel",
-    "Cython==3.2.4",
+    "Cython==3.3.2",
 ]
 build-backend = "setuptools.build_meta"
 
@@ -86,6 +89,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
+core = "ctrace"
 plugins = ["Cython.Coverage"]
 parallel = true
 source = ["asynctnt/", "tests/"]
@@ -114,6 +118,7 @@ directory = "htmlcov"
 extend-exclude = [".venv*", "env*", "venv*"]
 
 [tool.ruff.format]
+exclude = ["*.md"]
 # Аналогично black, двойные кавычки
 quote-style = "double"
 

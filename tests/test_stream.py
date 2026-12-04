@@ -44,9 +44,9 @@ async def conn_mvcc(
         auto_refetch_schema=False,
         reconnect_timeout=1 / 3,
     )
-    await connection.connect()
-    yield connection
-    await _cleanup_connection(connection)
+    async with connection:
+        yield connection
+        await _cleanup_connection(connection)
 
 
 @pytest.mark.min_bin_version((2, 10))

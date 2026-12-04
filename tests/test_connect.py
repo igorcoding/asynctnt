@@ -85,6 +85,7 @@ class TestConnect:
             host="unix/",
             port=f"/tmp/{uuid.uuid4().hex}.sock",
             console_host="127.0.0.1",
+            console_port=TarantoolSyncInstance.get_random_port(),
             applua=applua,
         )
         unix_tnt.start()
@@ -531,10 +532,14 @@ class TestConnect:
 
     async def test_connect_force_disconnect(self, tnt: TarantoolSyncInstance) -> None:
         conn = asynctnt.Connection(host=tnt.host, port=44444, reconnect_timeout=0.3)
-        asyncio.ensure_future(conn.connect())
-        await asyncio.sleep(1)
-        await conn.disconnect()
-        assert conn.state == ConnectionState.DISCONNECTED
+        connecting = asyncio.create_task(conn.connect())
+        try:
+            await asyncio.sleep(1)
+            await conn.disconnect()
+            assert conn.state == ConnectionState.DISCONNECTED
+        finally:
+            connecting.cancel()
+            await asyncio.gather(connecting, return_exceptions=True)
 
     async def test_close(self, tnt: TarantoolSyncInstance) -> None:
         conn = asynctnt.Connection(host=tnt.host, port=tnt.port, reconnect_timeout=0)
@@ -543,6 +548,24 @@ class TestConnect:
         conn.close()
         await asyncio.sleep(0.1)
         assert conn.state == ConnectionState.DISCONNECTED
+
+    async def test_close_with_auto_reconnect(self, tnt: TarantoolSyncInstance) -> None:
+        lost = asyncio.Event()
+
+        class Connection(asynctnt.Connection):
+            def connection_lost(self, exc):
+                super().connection_lost(exc)
+                lost.set()
+
+        conn = Connection(host=tnt.host, port=tnt.port, reconnect_timeout=0.1)
+        await conn.connect()
+        try:
+            conn.close()
+            await asyncio.wait_for(lost.wait(), timeout=2)
+            assert conn.state == ConnectionState.DISCONNECTED
+            assert conn._reconnect_task is None
+        finally:
+            await conn.disconnect()
 
     async def test_disconnect_from_idle(self, tnt: TarantoolSyncInstance) -> None:
         conn = asynctnt.Connection(host=tnt.host, port=tnt.port, reconnect_timeout=0)
